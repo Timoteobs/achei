@@ -5,12 +5,14 @@ import { Button } from "../button/button";
 export interface FilterChipProps {
   active?: boolean;
   badge?: number;
+  onClick?: () => void;
   children: ReactNode;
 }
 
 export function FilterChip({
   active = false,
   badge,
+  onClick,
   children,
 }: Readonly<FilterChipProps>) {
   return (
@@ -18,6 +20,7 @@ export function FilterChip({
       type="button"
       variant="link"
       aria-pressed={active}
+      onClick={onClick}
       gap="1.5"
       w="auto"
       h={{ base: "10", md: "8" }}
