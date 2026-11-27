@@ -2,13 +2,15 @@ using System.Security.Cryptography;
 using Application.Common.Exceptions;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Persistence;
+using Application.Interfaces.Services.Identity;
 using Application.Interfaces.Services.Spaces;
 using Application.Models.Invitations;
+using Domain.Modules.Identity;
 using Domain.Modules.Spaces.Entities;
 
 namespace Application.Services.Spaces;
 
-public sealed class InvitationService(IInvitationRepository invitations, ISpaceRepository spaces, IUserRepository users, IMemberRepository members, IUnitOfWork unitOfWork) : IInvitationService
+public sealed class InvitationService(IInvitationRepository invitations, ISpaceRepository spaces, IUserRepository users, IMemberRepository members, INotificationService notifications, IUnitOfWork unitOfWork) : IInvitationService
 {
     #region Service Methods
 
@@ -42,9 +44,22 @@ public sealed class InvitationService(IInvitationRepository invitations, ISpaceR
 
     public async Task<InvitationResponse> CreateAsync(long spaceId, long userId, SaveInvitationRequest request, CancellationToken cancellationToken = default)
     {
-        await EnsureOwnedSpaceAsync(spaceId, userId, cancellationToken);
+        var space = await EnsureOwnedSpaceAsync(spaceId, userId, cancellationToken);
         var invitation = new Invitation(spaceId, userId, request.Email, GenerateToken(), request.Role, request.ExpiresAt.GetValueOrDefault().UtcDateTime);
-        await invitations.AddAsync(invitation, cancellationToken);
+        var recipient = await users.GetByEmailAsync(invitation.Email, cancellationToken);
+        var authorName = await GetUserNameAsync(userId, cancellationToken);
+        await unitOfWork.ExecuteAsync(async transactionCancellationToken =>
+        {
+            await invitations.AddAsync(invitation, transactionCancellationToken);
+
+            // Destinatários ainda não cadastrados verão o convite pela listagem após o cadastro.
+            if (recipient is not null)
+            {
+                await notifications.CreateAsync(recipient.Id, "Novo convite", $"{authorName} convidou você para o espaço \"{space.Name}\".",
+                    NotificationTypes.Share, NotificationScreens.Invitations, new { invitationId = invitation.Id, spaceId, invitation.Role }, transactionCancellationToken);
+            }
+        }, cancellationToken);
+
         return ToResponse(invitation);
     }
 
@@ -75,7 +90,7 @@ public sealed class InvitationService(IInvitationRepository invitations, ISpaceR
 
     public async Task<InvitationResponse> RevokeAsync(long id, long spaceId, long userId, CancellationToken cancellationToken = default)
     {
-        await EnsureOwnedSpaceAsync(spaceId, userId, cancellationToken);
+        var space = await EnsureOwnedSpaceAsync(spaceId, userId, cancellationToken);
         InvitationResponse response = null!;
         await unitOfWork.ExecuteAsync(async transactionCancellationToken =>
         {
@@ -100,6 +115,8 @@ public sealed class InvitationService(IInvitationRepository invitations, ISpaceR
             if (recipient is not null)
             {
                 await members.DeleteBySpaceAndUserAsync(spaceId, recipient.Id, transactionCancellationToken);
+                await notifications.CreateAsync(recipient.Id, "Acesso removido", $"Seu acesso ao espaço \"{space.Name}\" foi removido.",
+                    NotificationTypes.Share, NotificationScreens.Spaces, new { invitationId = invitation.Id, spaceId }, transactionCancellationToken);
             }
 
             response = ToResponse(invitation);
@@ -149,6 +166,15 @@ public sealed class InvitationService(IInvitationRepository invitations, ISpaceR
                 await members.AddAsync(new Member(invitation.SpaceId, userId, invitation.Role, invitation.AcceptedAt), transactionCancellationToken);
             }
 
+            var space = await spaces.GetByIdAndOwnerAsync(invitation.SpaceId, invitation.InvitedByUserId, transactionCancellationToken);
+            var recipientName = await GetUserNameAsync(userId, transactionCancellationToken);
+            var spaceName = space?.Name ?? "Espaço indisponível";
+            var (title, message) = accept
+                ? ("Convite aceito", $"{recipientName} aceitou o convite para o espaço \"{spaceName}\".")
+                : ("Convite recusado", $"{recipientName} recusou o convite para o espaço \"{spaceName}\".");
+            await notifications.CreateAsync(invitation.InvitedByUserId, title, message, NotificationTypes.Share, NotificationScreens.Space,
+                new { invitationId = invitation.Id, invitation.SpaceId, invitation.Status }, transactionCancellationToken);
+
             response = ToResponse(invitation.Id, invitation.SpaceId, invitation.Status, invitation.AcceptedAt);
         }, cancellationToken);
 
@@ -161,12 +187,14 @@ public sealed class InvitationService(IInvitationRepository invitations, ISpaceR
             acceptedAt.HasValue ? DateTime.SpecifyKind(acceptedAt.Value, DateTimeKind.Utc) : null);
     }
 
-    private async Task EnsureOwnedSpaceAsync(long spaceId, long userId, CancellationToken cancellationToken)
+    private async Task<Space> EnsureOwnedSpaceAsync(long spaceId, long userId, CancellationToken cancellationToken)
     {
-        if (await spaces.GetByIdAndOwnerAsync(spaceId, userId, cancellationToken) is null)
-        {
-            throw SpacesExceptions.SpaceNotFound();
-        }
+        return await spaces.GetByIdAndOwnerAsync(spaceId, userId, cancellationToken) ?? throw SpacesExceptions.SpaceNotFound();
+    }
+
+    private async Task<string> GetUserNameAsync(long userId, CancellationToken cancellationToken)
+    {
+        return (await users.ListByIdsAsync([userId], cancellationToken)).SingleOrDefault()?.Name ?? "Usuário indisponível";
     }
 
     private async Task<Invitation> GetInvitationAsync(long id, long spaceId, CancellationToken cancellationToken)

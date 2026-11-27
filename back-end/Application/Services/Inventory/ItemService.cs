@@ -2,16 +2,19 @@ using Application.Common.Exceptions;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories;
 using Application.Interfaces.Services.Audit;
+using Application.Interfaces.Services.Identity;
 using Application.Interfaces.Services.Inventory;
 using Application.Interfaces.Services.Spaces;
 using Application.Models.Items;
 using Domain.Modules.Audit;
 using Domain.Modules.Audit.Entities;
+using Domain.Modules.Identity;
 using Domain.Modules.Inventory.Entities;
+using Domain.Modules.Spaces.Entities;
 
 namespace Application.Services.Inventory;
 
-public sealed class ItemService(IItemRepository items, IRoomRepository rooms, IBoxRepository boxes, ISpaceAccessService access, IActivityService activities, IUnitOfWork unitOfWork, IActivityRepository activityRepository) : IItemService
+public sealed class ItemService(IItemRepository items, IRoomRepository rooms, IBoxRepository boxes, ISpaceAccessService access, IActivityService activities, INotificationService notifications, IUserRepository users, IUnitOfWork unitOfWork, IActivityRepository activityRepository) : IItemService
 {
     #region Service Methods
 
@@ -108,7 +111,7 @@ public sealed class ItemService(IItemRepository items, IRoomRepository rooms, IB
 
     public async Task<ItemResponse> UpdateAsync(long id, long spaceId, long userId, UpdateItemRequest request, CancellationToken cancellationToken = default)
     {
-        await access.EnsureCanEditAsync(spaceId, userId, cancellationToken);
+        var space = await access.EnsureCanEditAsync(spaceId, userId, cancellationToken);
 
         var item = await items.GetByIdAndSpaceAsync(id, spaceId, cancellationToken) ?? throw InventoryExceptions.ItemNotFound();
         var location = await rooms.GetByIdAndSpaceAsync(request.LocationId, spaceId, cancellationToken)
@@ -126,6 +129,7 @@ public sealed class ItemService(IItemRepository items, IRoomRepository rooms, IB
         {
             await items.UpdateAsync(item, transactionCancellationToken);
             await activities.LogAsync(spaceId, userId, action, ActivityEntityTypes.Item, item.Id, new { item.Name, item.LocationId, item.CategoryId, item.Quantity, PreviousLocationId = previousLocationId }, transactionCancellationToken);
+            await NotifyOwnerAsync(space, userId, item, "Item editado", "editou", transactionCancellationToken);
         }, cancellationToken);
 
         return ToResponse(item, spaceId);
@@ -133,19 +137,33 @@ public sealed class ItemService(IItemRepository items, IRoomRepository rooms, IB
 
     public async Task DeleteAsync(long id, long spaceId, long userId, CancellationToken cancellationToken = default)
     {
-        await access.EnsureCanEditAsync(spaceId, userId, cancellationToken);
+        var space = await access.EnsureCanEditAsync(spaceId, userId, cancellationToken);
 
         var item = await items.GetByIdAndSpaceAsync(id, spaceId, cancellationToken) ?? throw InventoryExceptions.ItemNotFound();
         await unitOfWork.ExecuteAsync(async transactionCancellationToken =>
         {
             await items.DeleteAsync(item, transactionCancellationToken);
             await activities.LogAsync(spaceId, userId, ActivityActions.Deleted, ActivityEntityTypes.Item, item.Id, new { item.Name, item.LocationId, item.CategoryId, item.Quantity }, transactionCancellationToken);
+            await NotifyOwnerAsync(space, userId, item, "Item removido", "removeu", transactionCancellationToken);
         }, cancellationToken);
     }
 
     #endregion
 
     #region Helper Methods
+
+    // Apenas alterações feitas por membros convidados geram notificação; o proprietário não é avisado das próprias ações.
+    private async Task NotifyOwnerAsync(Space space, long userId, Item item, string title, string verb, CancellationToken cancellationToken)
+    {
+        if (space.OwnerUserId == userId)
+        {
+            return;
+        }
+
+        var authorName = (await users.ListByIdsAsync([userId], cancellationToken)).SingleOrDefault()?.Name ?? "Usuário indisponível";
+        await notifications.CreateAsync(space.OwnerUserId, title, $"{authorName} {verb} o item \"{item.Name}\" no espaço \"{space.Name}\".",
+            NotificationTypes.Item, NotificationScreens.Space, new { spaceId = space.Id, itemId = item.Id, item.LocationId }, cancellationToken);
+    }
 
     private static RecentItemResponse ToResponse(Item item, Activity activity, Location room, Location? box)
     {

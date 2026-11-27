@@ -14,12 +14,12 @@ public sealed class SpaceAccessService(ISpaceRepository spaces, IMemberRepositor
         await GetAccessibleSpaceAsync(spaceId, userId, cancellationToken);
     }
 
-    public async Task EnsureCanEditAsync(long spaceId, long userId, CancellationToken cancellationToken = default)
+    public async Task<Space> EnsureCanEditAsync(long spaceId, long userId, CancellationToken cancellationToken = default)
     {
         var space = await GetAccessibleSpaceAsync(spaceId, userId, cancellationToken);
         if (space.OwnerUserId == userId)
         {
-            return;
+            return space;
         }
 
         var member = await members.GetBySpaceAndUserAsync(spaceId, userId, cancellationToken);
@@ -27,6 +27,8 @@ public sealed class SpaceAccessService(ISpaceRepository spaces, IMemberRepositor
         {
             throw SpacesExceptions.ReadOnlyAccess();
         }
+
+        return space;
     }
 
     #endregion
