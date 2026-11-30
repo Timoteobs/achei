@@ -19,7 +19,7 @@ public sealed class BoxService(IBoxRepository boxes, IRoomRepository rooms, IIte
     {
         await access.EnsureCanReadAsync(spaceId, userId, cancellationToken);
         var result = await boxes.ListBySpaceAsync(spaceId, cancellationToken);
-        var roomById = (await rooms.ListBySpaceAsync(spaceId, cancellationToken)).ToDictionary(room => room.Id);
+        var roomById = (await rooms.ListBySpaceAsync(spaceId, cancellationToken: cancellationToken)).ToDictionary(room => room.Id);
         var counts = await items.CountByLocationIdsAsync(result.Select(box => box.Id).ToArray(), cancellationToken);
         var response = new List<BoxResponse>(result.Count);
 

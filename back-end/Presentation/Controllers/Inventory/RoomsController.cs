@@ -16,9 +16,10 @@ public sealed class RoomsController(IRoomService rooms) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<RoomResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<RoomResponse>>> List(long spaceId, CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<RoomResponse>>> List(long spaceId, [FromQuery] ListRoomsRequest request, CancellationToken cancellationToken)
     {
-        return Ok(await rooms.ListAsync(spaceId, User.GetUserId(), cancellationToken));
+        return Ok(await rooms.ListAsync(spaceId, User.GetUserId(), request, cancellationToken));
     }
 
     [HttpGet("{id:long}")]

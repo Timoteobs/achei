@@ -29,7 +29,7 @@ export function useDeleteBoxMutation(spaceId: string) {
         previous?.filter(({ id }) => id !== boxId),
       );
       void queryClient.invalidateQueries({ queryKey: boxesKey, exact: true });
-      void queryClient.invalidateQueries({ queryKey: roomsKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: roomsKey });
       toast.success("Caixa excluída com sucesso!");
     },
     onError: (error) => {

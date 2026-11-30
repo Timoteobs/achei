@@ -25,7 +25,7 @@ export function useUpdateRoomMutation(spaceId: string) {
       queryClient.setQueryData<RoomResponse[]>(listKey, (previous) =>
         previous?.map((item) => item.id === room.id ? room : item),
       );
-      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: listKey });
       void queryClient.invalidateQueries({ queryKey: ["spaces", userId, "items", spaceId, "recent"] });
       void queryClient.invalidateQueries({ queryKey: ["spaces", userId, "boxes", spaceId, "list"], exact: true });
       toast.success("Ambiente atualizado com sucesso!");

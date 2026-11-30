@@ -30,7 +30,7 @@ export function useUpdateBoxMutation(spaceId: string) {
         previous?.map((item) => item.id === box.id ? box : item),
       );
       void queryClient.invalidateQueries({ queryKey: boxesKey, exact: true });
-      void queryClient.invalidateQueries({ queryKey: roomsKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: roomsKey });
       void queryClient.invalidateQueries({ queryKey: ["spaces", userId, "items", spaceId, "recent"] });
       toast.success("Caixa atualizada com sucesso!");
     },

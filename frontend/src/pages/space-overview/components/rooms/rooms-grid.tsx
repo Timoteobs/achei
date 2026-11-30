@@ -9,21 +9,22 @@ import { getRoomCardProps } from "./room-card-props";
 import { RoomsQueryFeedback } from "./rooms-query-feedback";
 import { DeleteRoomModal } from "./delete-room/delete-room-modal";
 import { NewRoomModal } from "./new-room/new-room-modal";
-import type { RoomResponse } from "../../../../services/rooms";
+import type { ListRoomsRequest, RoomResponse } from "../../../../services/rooms";
 
-export function RoomsGrid({ onNewRoomClick, onRoomClick }: Readonly<{
+export function RoomsGrid({ filters, onNewRoomClick, onRoomClick }: Readonly<{
+  filters: ListRoomsRequest;
   onNewRoomClick: () => void;
   onRoomClick: (roomId: number) => void;
 }>) {
   const { spaceId } = useParams({ from: "/_app/espacos/$spaceId/" });
   const { canEdit } = useSpacePermissions(spaceId);
-  const roomsQuery = useRoomsQuery(spaceId);
+  const roomsQuery = useRoomsQuery(spaceId, filters);
   const [roomToDelete, setRoomToDelete] = useState<RoomResponse | null>(null);
   const [roomToEdit, setRoomToEdit] = useState<RoomResponse | null>(null);
 
   return (
     <Box aria-busy={roomsQuery.isFetching}>
-      <RoomsQueryFeedback query={roomsQuery} onNewRoomClick={canEdit ? onNewRoomClick : undefined} />
+      <RoomsQueryFeedback query={roomsQuery} filtered={!!filters.search} onNewRoomClick={canEdit ? onNewRoomClick : undefined} />
       {!!roomsQuery.data?.length && <Grid
         as="ul"
         aria-label="Lista de ambientes"

@@ -1,7 +1,16 @@
 import { useSpacePermissions } from "../../../../hooks/spaces/use-space-permissions";
 import { CollectionHeader } from "../../../../components/collection-header/collection-header";
+import type { RoomSort } from "../../../../services/rooms";
 
-export function RoomsHeader({ onNewRoomClick }: Readonly<{ onNewRoomClick: () => void }>) {
+interface RoomsHeaderProps {
+  onNewRoomClick: () => void;
+  search: string;
+  sort: RoomSort;
+  onSearchChange: (value: string) => void;
+  onSortChange: (value: RoomSort) => void;
+}
+
+export function RoomsHeader({ onNewRoomClick, search, sort, onSearchChange, onSortChange }: Readonly<RoomsHeaderProps>) {
   const { canEdit } = useSpacePermissions();
   return (
     <CollectionHeader
@@ -10,6 +19,12 @@ export function RoomsHeader({ onNewRoomClick }: Readonly<{ onNewRoomClick: () =>
       actionLabel={canEdit ? "Novo ambiente" : undefined}
       onActionClick={onNewRoomClick}
       searchLabel="Buscar ambientes"
+      searchValue={search}
+      searchMaxLength={100}
+      onSearchChange={onSearchChange}
+      sortValue={sort}
+      onSortChange={onSortChange}
+      showViewToggle={false}
     />
   );
 }

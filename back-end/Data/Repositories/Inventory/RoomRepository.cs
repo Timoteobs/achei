@@ -30,9 +30,26 @@ public sealed class RoomRepository(AcheiContext context) : IRoomRepository
         return await Rooms(spaceId).AsNoTracking().Where(location => ids.Contains(location.Id)).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Location>> ListBySpaceAsync(long spaceId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Location>> ListBySpaceAsync(long spaceId, string? search = null, string? sort = null, CancellationToken cancellationToken = default)
     {
-        return await Rooms(spaceId).AsNoTracking().OrderBy(room => room.Position).ThenBy(room => room.Name).ThenBy(room => room.Id).ToListAsync(cancellationToken);
+        var query = Rooms(spaceId).AsNoTracking();
+        var normalizedSearch = search?.Trim();
+        if (!string.IsNullOrEmpty(normalizedSearch))
+        {
+            query = query.Where(room => room.Name.Contains(normalizedSearch));
+        }
+
+        var orderedQuery = sort switch
+        {
+            null => query.OrderBy(room => room.Position).ThenBy(room => room.Name).ThenBy(room => room.Id),
+            "recent" => query.OrderByDescending(room => room.CreatedAt).ThenByDescending(room => room.Id),
+            "oldest" => query.OrderBy(room => room.CreatedAt).ThenBy(room => room.Id),
+            "name-asc" => query.OrderBy(room => room.Name).ThenBy(room => room.Id),
+            "name-desc" => query.OrderByDescending(room => room.Name).ThenByDescending(room => room.Id),
+            _ => throw new ArgumentException("Ordenação inválida.")
+        };
+
+        return await orderedQuery.ToListAsync(cancellationToken);
     }
 
     public Task<Location?> GetByIdAndSpaceAsync(long id, long spaceId, CancellationToken cancellationToken = default)

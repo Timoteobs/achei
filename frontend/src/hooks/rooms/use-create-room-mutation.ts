@@ -24,7 +24,7 @@ export function useCreateRoomMutation(spaceId: string) {
       queryClient.setQueryData<RoomResponse[]>(listKey, (previous) =>
         previous ? [...previous.filter(({ id }) => id !== room.id), room] : undefined,
       );
-      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: listKey });
       void queryClient.invalidateQueries({ queryKey: ["spaces", userId, "detail", spaceId], exact: true });
       toast.success("Ambiente criado com sucesso!");
     },

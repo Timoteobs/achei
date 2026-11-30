@@ -24,7 +24,7 @@ export function useDeleteRoomMutation(spaceId: string) {
       queryClient.setQueryData<RoomResponse[]>(listKey, (previous) =>
         previous?.filter(({ id }) => id !== roomId),
       );
-      void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: listKey });
       void queryClient.invalidateQueries({ queryKey: ["spaces", userId, "detail", spaceId], exact: true });
       toast.success("Ambiente excluído com sucesso!");
     },

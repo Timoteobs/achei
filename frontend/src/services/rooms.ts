@@ -27,10 +27,17 @@ export async function createRoom(spaceId: string, values: SaveRoomRequest) {
   return data;
 }
 
-export async function getRooms(spaceId: string, signal?: AbortSignal) {
+export type RoomSort = "recent" | "oldest" | "name-asc" | "name-desc";
+
+export interface ListRoomsRequest {
+  sort?: RoomSort;
+  search?: string;
+}
+
+export async function getRooms(spaceId: string, params?: ListRoomsRequest, signal?: AbortSignal) {
   const { data } = await api.get<RoomResponse[]>(
     `/spaces/${encodeURIComponent(spaceId)}/rooms`,
-    { signal },
+    { params, signal },
   );
   return data;
 }

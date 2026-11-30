@@ -6,9 +6,10 @@ import type { useRoomsQuery } from "../../../../hooks/rooms/use-rooms-query";
 import type { RoomCardProps } from "../../../../components/room-card/room-card";
 import { RoomsSkeleton } from "./rooms-skeleton";
 
-export function RoomsQueryFeedback({ query, onNewRoomClick, layout = "detailed" }: Readonly<{
+export function RoomsQueryFeedback({ query, onNewRoomClick, filtered = false, layout = "detailed" }: Readonly<{
   query: ReturnType<typeof useRoomsQuery>;
   onNewRoomClick?: () => void;
+  filtered?: boolean;
   layout?: RoomCardProps["layout"];
 }>) {
   if (query.isPending) {
@@ -36,6 +37,10 @@ export function RoomsQueryFeedback({ query, onNewRoomClick, layout = "detailed" 
         </Button>
       </Flex>
     );
+  }
+
+  if (query.data.length === 0 && filtered) {
+    return <EmptyState title="Nenhum ambiente encontrado" description="Tente buscar por outro nome." />;
   }
 
   if (query.data.length === 0) {
