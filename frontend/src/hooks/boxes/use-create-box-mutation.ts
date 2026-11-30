@@ -29,7 +29,7 @@ export function useCreateBoxMutation(spaceId: string) {
         previous ? [box, ...previous.filter(({ id }) => id !== box.id)] : undefined,
       );
       // Reconsult the room counts rather than incrementing potentially stale values.
-      void queryClient.invalidateQueries({ queryKey: boxesKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: boxesKey });
       void queryClient.invalidateQueries({ queryKey: roomsKey });
       toast.success("Caixa criada com sucesso!");
     },

@@ -1,5 +1,5 @@
 import { useSpacePermissions } from "../../../../hooks/spaces/use-space-permissions";
-import { Box, Flex, Grid, Spinner, Text } from "@chakra-ui/react";
+import { Box, Flex, Grid, Text } from "@chakra-ui/react";
 import { useParams } from "@tanstack/react-router";
 import { isAxiosError } from "axios";
 import { useState } from "react";
@@ -8,14 +8,15 @@ import { BoxCard } from "../../../../components/box-card/box-card";
 import { Button } from "../../../../components/button/button";
 import { EmptyState } from "../../../../components/empty-state/empty-state";
 import { useBoxesQuery } from "../../../../hooks/boxes/use-boxes-query";
-import type { BoxResponse } from "../../../../services/boxes";
+import type { BoxResponse, ListBoxesRequest } from "../../../../services/boxes";
+import { BoxesSkeleton } from "./boxes-skeleton";
 import { DeleteBoxModal } from "./delete-box/delete-box-modal";
 import { NewBoxModal } from "./new-box/new-box-modal";
 
-export function BoxesGrid({ roomId, onNewBoxClick, onBoxClick }: Readonly<{ roomId: number; onNewBoxClick: () => void; onBoxClick: (boxId: number) => void }>) {
+export function BoxesGrid({ roomId, filters, onNewBoxClick, onBoxClick }: Readonly<{ roomId: number; filters: ListBoxesRequest; onNewBoxClick: () => void; onBoxClick: (boxId: number) => void }>) {
   const { spaceId } = useParams({ from: "/_app/espacos/$spaceId/" });
   const { canEdit } = useSpacePermissions(spaceId);
-  const boxesQuery = useBoxesQuery(spaceId);
+  const boxesQuery = useBoxesQuery(spaceId, filters);
   const [boxToDelete, setBoxToDelete] = useState<BoxResponse | null>(null);
   const [boxToEdit, setBoxToEdit] = useState<BoxResponse | null>(null);
   const boxes = boxesQuery.data?.filter((box) => box.roomId === roomId) ?? [];
@@ -23,12 +24,7 @@ export function BoxesGrid({ roomId, onNewBoxClick, onBoxClick }: Readonly<{ room
 
   return (
     <Box aria-busy={boxesQuery.isFetching}>
-      {boxesQuery.isPending && (
-        <Flex role="status" align="center" gap="3" py="4" color="fg.muted">
-          <Spinner size="sm" color="brand.fg" />
-          <Text fontSize="sm">Carregando caixas...</Text>
-        </Flex>
-      )}
+      {boxesQuery.isPending && <BoxesSkeleton />}
       {boxesQuery.isError && (
         <Flex align="center" gap="3" wrap="wrap" py="4">
           <Text role="alert" color="fg.muted" fontSize="sm">
@@ -37,7 +33,10 @@ export function BoxesGrid({ roomId, onNewBoxClick, onBoxClick }: Readonly<{ room
           <Button type="button" variant="outline" h="10" px="4" loading={boxesQuery.isFetching} onClick={() => { void boxesQuery.refetch(); }}>Tentar novamente</Button>
         </Flex>
       )}
-      {boxesQuery.isSuccess && boxes.length === 0 && (
+      {boxesQuery.isSuccess && boxes.length === 0 && filters.search && (
+        <EmptyState title="Nenhuma caixa encontrada" description="Tente buscar por outro nome." />
+      )}
+      {boxesQuery.isSuccess && boxes.length === 0 && !filters.search && (
         <EmptyState action={canEdit ? { label: "Nova caixa", onClick: onNewBoxClick } : undefined} />
       )}
       {boxes.length > 0 && (

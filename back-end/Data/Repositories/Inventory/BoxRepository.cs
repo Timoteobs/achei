@@ -29,9 +29,25 @@ public sealed class BoxRepository(AcheiContext context) : IBoxRepository
         return await Boxes(spaceId).AsNoTracking().Where(location => ids.Contains(location.Id)).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Location>> ListBySpaceAsync(long spaceId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Location>> ListBySpaceAsync(long spaceId, string? search = null, string? sort = null, CancellationToken cancellationToken = default)
     {
-        return await Boxes(spaceId).AsNoTracking().OrderByDescending(box => box.CreatedAt).ThenByDescending(box => box.Id).ToListAsync(cancellationToken);
+        var query = Boxes(spaceId).AsNoTracking();
+        var normalizedSearch = search?.Trim();
+        if (!string.IsNullOrEmpty(normalizedSearch))
+        {
+            query = query.Where(box => box.Name.Contains(normalizedSearch));
+        }
+
+        var orderedQuery = sort switch
+        {
+            null or "recent" => query.OrderByDescending(box => box.CreatedAt).ThenByDescending(box => box.Id),
+            "oldest" => query.OrderBy(box => box.CreatedAt).ThenBy(box => box.Id),
+            "name-asc" => query.OrderBy(box => box.Name).ThenBy(box => box.Id),
+            "name-desc" => query.OrderByDescending(box => box.Name).ThenByDescending(box => box.Id),
+            _ => throw new ArgumentException("Ordenação inválida.")
+        };
+
+        return await orderedQuery.ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<long, int>> CountByRoomIdsAsync(IReadOnlyCollection<long> roomIds, CancellationToken cancellationToken = default)

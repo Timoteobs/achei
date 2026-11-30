@@ -28,7 +28,7 @@ export function useUpdateItemMutation(spaceId: string) {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: itemsKey }),
-        queryClient.invalidateQueries({ queryKey: boxesKey, exact: true }),
+        queryClient.invalidateQueries({ queryKey: boxesKey }),
       ]);
       if (useAuthStore.getState().session?.user.id !== userId) return;
       toast.success("Item atualizado com sucesso!");

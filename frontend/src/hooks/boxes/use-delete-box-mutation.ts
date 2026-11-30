@@ -28,7 +28,7 @@ export function useDeleteBoxMutation(spaceId: string) {
       queryClient.setQueryData<BoxResponse[]>(boxesKey, (previous) =>
         previous?.filter(({ id }) => id !== boxId),
       );
-      void queryClient.invalidateQueries({ queryKey: boxesKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: boxesKey });
       void queryClient.invalidateQueries({ queryKey: roomsKey });
       toast.success("Caixa excluída com sucesso!");
     },

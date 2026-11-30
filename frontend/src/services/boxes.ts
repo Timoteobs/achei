@@ -18,10 +18,17 @@ export interface SaveBoxRequest {
   roomId: number;
 }
 
-export async function getBoxes(spaceId: string, signal?: AbortSignal) {
+export type BoxSort = "recent" | "oldest" | "name-asc" | "name-desc";
+
+export interface ListBoxesRequest {
+  sort?: BoxSort;
+  search?: string;
+}
+
+export async function getBoxes(spaceId: string, params?: ListBoxesRequest, signal?: AbortSignal) {
   const { data } = await api.get<BoxResponse[]>(
     `/spaces/${encodeURIComponent(spaceId)}/boxes`,
-    { signal },
+    { params, signal },
   );
   return data;
 }

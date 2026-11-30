@@ -15,10 +15,10 @@ public sealed class BoxService(IBoxRepository boxes, IRoomRepository rooms, IIte
 {
     #region Service Methods
 
-    public async Task<IReadOnlyList<BoxResponse>> ListAsync(long spaceId, long userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<BoxResponse>> ListAsync(long spaceId, long userId, ListBoxesRequest request, CancellationToken cancellationToken = default)
     {
         await access.EnsureCanReadAsync(spaceId, userId, cancellationToken);
-        var result = await boxes.ListBySpaceAsync(spaceId, cancellationToken);
+        var result = await boxes.ListBySpaceAsync(spaceId, request.Search, request.Sort, cancellationToken);
         var roomById = (await rooms.ListBySpaceAsync(spaceId, cancellationToken: cancellationToken)).ToDictionary(room => room.Id);
         var counts = await items.CountByLocationIdsAsync(result.Select(box => box.Id).ToArray(), cancellationToken);
         var response = new List<BoxResponse>(result.Count);

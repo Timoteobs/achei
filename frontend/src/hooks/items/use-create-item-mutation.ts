@@ -24,7 +24,7 @@ export function useCreateItemMutation(spaceId: string) {
         queryClient.cancelQueries({ queryKey: itemsKey }),
       ]);
       if (useAuthStore.getState().session?.user.id !== userId) return;
-      void queryClient.invalidateQueries({ queryKey: boxesKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: boxesKey });
       void queryClient.invalidateQueries({ queryKey: itemsKey });
       void queryClient.invalidateQueries({ queryKey: ["spaces", userId, "detail", spaceId], exact: true });
       toast.success("Item cadastrado com sucesso!");

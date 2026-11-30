@@ -16,9 +16,10 @@ public sealed class BoxesController(IBoxService boxes) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<BoxResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<BoxResponse>>> List(long spaceId, CancellationToken cancellationToken)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<BoxResponse>>> List(long spaceId, [FromQuery] ListBoxesRequest request, CancellationToken cancellationToken)
     {
-        return Ok(await boxes.ListAsync(spaceId, User.GetUserId(), cancellationToken));
+        return Ok(await boxes.ListAsync(spaceId, User.GetUserId(), request, cancellationToken));
     }
 
     [HttpGet("{id:long}")]
