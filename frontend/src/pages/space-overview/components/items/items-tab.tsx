@@ -1,5 +1,5 @@
 import { useSpacePermissions } from "../../../../hooks/spaces/use-space-permissions";
-import { Box, Flex, Spinner, Stack, Text } from "@chakra-ui/react";
+import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "../../../../components/button/button";
@@ -9,6 +9,7 @@ import type { BoxResponse } from "../../../../services/boxes";
 import type { ItemResponse, ItemSort } from "../../../../services/items";
 import { SelectedBoxContext } from "./selected-box-context";
 import { ItemsHeader } from "./items-header";
+import { ItemsSkeleton } from "./items-skeleton";
 import { ItemsTable } from "./items-table";
 import { DeleteItemModal } from "./delete-item/delete-item-modal";
 import { MoveItemModal } from "./move-item/move-item-modal";
@@ -54,10 +55,7 @@ export function ItemsTab({ box, spaceName }: Readonly<{ box: BoxResponse; spaceN
       />
       <Box aria-busy={query.isFetching}>
         {query.isPending ? (
-          <Flex role="status" align="center" gap="3" py="4" color="fg.muted">
-            <Spinner size="sm" color="brand.fg" />
-            <Text fontSize="sm">Carregando itens...</Text>
-          </Flex>
+          <ItemsSkeleton />
         ) : query.isError ? (
           <Flex align="center" gap="3" wrap="wrap" py="4">
             <Text role="alert" color="fg.muted" fontSize="sm">Não foi possível carregar os itens desta caixa.</Text>
