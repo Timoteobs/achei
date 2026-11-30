@@ -161,8 +161,10 @@ public sealed class ItemService(IItemRepository items, IRoomRepository rooms, IB
         }
 
         var authorName = (await users.ListByIdsAsync([userId], cancellationToken)).SingleOrDefault()?.Name ?? "Usuário indisponível";
+        var box = await boxes.GetByIdAndSpaceAsync(item.LocationId, space.Id, cancellationToken);
+        var screen = box?.ParentLocationId is long roomId ? NotificationScreens.Location(space.Id, roomId, box.Id) : NotificationScreens.Location(space.Id, item.LocationId);
         await notifications.CreateAsync(space.OwnerUserId, title, $"{authorName} {verb} o item \"{item.Name}\" no espaço \"{space.Name}\".",
-            NotificationTypes.Item, NotificationScreens.Space, new { spaceId = space.Id, itemId = item.Id, item.LocationId }, cancellationToken);
+            NotificationTypes.Item, screen, new { spaceId = space.Id, itemId = item.Id, item.LocationId }, cancellationToken);
     }
 
     private static RecentItemResponse ToResponse(Item item, Activity activity, Location room, Location? box)

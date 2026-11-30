@@ -146,6 +146,7 @@ Regras:
 - A API deve listar e alterar somente notificações do usuário autenticado; nunca aceite userId do corpo ou da rota pública.
 - A criação de notificações é interna aos casos de negócio. Não exponha endpoint para o usuário criar notificações para si mesmo.
 - WasRead, ReadAt e UpdatedAt devem ser atualizados pela entidade por meio de MarkAsRead; a operação deve ser idempotente.
+- ScreenId contém a rota do front para onde a notificação redireciona, como /convites, /espacos/{spaceId} ou /espacos/{spaceId}?roomId={roomId}&boxId={boxId}; a visão do espaço usa roomId e boxId da query string para abrir as abas. Monte-a pelas factories de NotificationScreens; não escreva rotas soltas nos Services.
 - Payload contém somente contexto básico em JSON. Nunca inclua senhas, tokens, chaves ou outros dados sensíveis.
 - A FK para User usa Cascade, pois a notificação não possui utilidade após a exclusão do destinatário.
 - Armazene SentAt, ReadAt, CreatedAt e UpdatedAt em UTC.

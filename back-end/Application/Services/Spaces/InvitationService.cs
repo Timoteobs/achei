@@ -172,7 +172,7 @@ public sealed class InvitationService(IInvitationRepository invitations, ISpaceR
             var (title, message) = accept
                 ? ("Convite aceito", $"{recipientName} aceitou o convite para o espaço \"{spaceName}\".")
                 : ("Convite recusado", $"{recipientName} recusou o convite para o espaço \"{spaceName}\".");
-            await notifications.CreateAsync(invitation.InvitedByUserId, title, message, NotificationTypes.Share, NotificationScreens.Space,
+            await notifications.CreateAsync(invitation.InvitedByUserId, title, message, NotificationTypes.Share, NotificationScreens.Space(invitation.SpaceId),
                 new { invitationId = invitation.Id, invitation.SpaceId, invitation.Status }, transactionCancellationToken);
 
             response = ToResponse(invitation.Id, invitation.SpaceId, invitation.Status, invitation.AcceptedAt);

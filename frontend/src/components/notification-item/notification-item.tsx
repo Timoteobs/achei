@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, Text, VisuallyHidden } from "@chakra-ui/react";
+import { Box, Flex, Grid, LinkBox, Text, VisuallyHidden } from "@chakra-ui/react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { colorVariantStyles } from "../color-variants";
@@ -24,11 +24,12 @@ export function NotificationItem({
   actions,
 }: Readonly<NotificationItemProps>) {
   return (
-    <Box
+    <LinkBox
       w="full"
       minW="0"
       containerType="inline-size"
       bg={unread ? "brand.subtle/40" : "bg.surface"}
+      _hover={{ bg: "bg.subtle" }}
     >
       <Grid
         templateColumns="8px 40px minmax(0, 1fr) auto"
@@ -104,8 +105,8 @@ export function NotificationItem({
         >
           {date}
         </Text>
-        {actions && <Box gridArea="actions">{actions}</Box>}
+        {actions && <Box gridArea="actions" position="relative" zIndex="1">{actions}</Box>}
       </Grid>
-    </Box>
+    </LinkBox>
   );
 }

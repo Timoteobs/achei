@@ -1,4 +1,6 @@
-import { Box, Flex, IconButton, Spinner, Text } from "@chakra-ui/react";
+import { Box, Flex, IconButton, LinkOverlay, Spinner, Text } from "@chakra-ui/react";
+import { Link } from "@tanstack/react-router";
+import type { LinkProps } from "@tanstack/react-router";
 import { Bell, Check, Package, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "../../../../components/button/button";
@@ -13,6 +15,14 @@ const presentations: Record<string, { icon: LucideIcon; variant: ColorVariant }>
   SHARE: { icon: UserPlus, variant: "teal" },
   ITEM: { icon: Package, variant: "blue" },
 };
+
+// screenId é a rota do front gravada pela API (ex.: /espacos/1?roomId=2&boxId=3); só aceita caminhos internos.
+function getNotificationRoute(screenId: string | null) {
+  if (!screenId?.startsWith("/") || screenId.startsWith("//")) return undefined;
+  const url = new URL(screenId, window.location.origin);
+  const search = Object.fromEntries(Array.from(url.searchParams, ([key, value]) => [key, Number.isNaN(Number(value)) ? value : Number(value)]));
+  return { to: url.pathname as LinkProps["to"], search };
+}
 
 export function NotificationList({ query }: Readonly<{ query: ReturnType<typeof useNotificationsQuery> }>) {
   const markAsReadMutation = useMarkNotificationAsReadMutation();
@@ -55,6 +65,7 @@ export function NotificationList({ query }: Readonly<{ query: ReturnType<typeof 
       >
         {notifications.map((notification) => {
           const presentation = presentations[notification.type] ?? { icon: Bell, variant: "neutral" };
+          const route = getNotificationRoute(notification.screenId);
           return (
             <Box
               as="li"
@@ -67,7 +78,19 @@ export function NotificationList({ query }: Readonly<{ query: ReturnType<typeof 
               <NotificationItem
                 icon={presentation.icon}
                 iconVariant={presentation.variant}
-                title={notification.title}
+                title={route ? (
+                  <LinkOverlay asChild>
+                    <Link
+                      to={route.to}
+                      search={route.search as never}
+                      onClick={() => {
+                        if (!notification.wasRead) markAsReadMutation.mutate(notification.id);
+                      }}
+                    >
+                      {notification.title}
+                    </Link>
+                  </LinkOverlay>
+                ) : notification.title}
                 description={notification.message}
                 date={formatDateTime(notification.sentAt)}
                 unread={!notification.wasRead}

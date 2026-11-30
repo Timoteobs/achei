@@ -1,6 +1,7 @@
 import { Tabs } from "@chakra-ui/react";
-import { useParams } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import type { SpaceOverviewSearch } from "../../../routes/_app.espacos.$spaceId.index";
 import { useRoomsQuery } from "../../../hooks/rooms/use-rooms-query";
 import { useBoxesQuery } from "../../../hooks/boxes/use-boxes-query";
 import { BoxesTab } from "./boxes/boxes-tab";
@@ -19,9 +20,14 @@ export function SpaceTabs({ spaceName }: Readonly<{ spaceName: string }>) {
   const { spaceId } = useParams({ from: "/_app/espacos/$spaceId/" });
   const roomsQuery = useRoomsQuery(spaceId);
   const boxesQuery = useBoxesQuery(spaceId);
-  const [activeTab, setActiveTab] = useState("overview");
-  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
-  const [selectedBoxId, setSelectedBoxId] = useState<number | null>(null);
+  // Aba, ambiente e caixa ficam na URL para que links (como os das notificações) abram a visão já posicionada.
+  const search = useSearch({ from: "/_app/espacos/$spaceId/" });
+  const navigate = useNavigate();
+  const { roomId: selectedRoomId, boxId: selectedBoxId } = search;
+  const activeTab = search.tab ?? (selectedBoxId ? "items" : selectedRoomId ? "boxes" : "overview");
+  const setSearch = (next: SpaceOverviewSearch) => {
+    void navigate({ to: "/espacos/$spaceId", params: { spaceId }, search: next, replace: true });
+  };
   const itemsTriggerRef = useRef<HTMLButtonElement>(null);
   const shouldFocusItems = useRef(false);
   const boxesTriggerRef = useRef<HTMLButtonElement>(null);
@@ -39,15 +45,12 @@ export function SpaceTabs({ spaceName }: Readonly<{ spaceName: string }>) {
 
   const openRoom = (roomId: number) => {
     shouldFocusBoxes.current = true;
-    setSelectedRoomId(roomId);
-    setSelectedBoxId(null);
-    setActiveTab("boxes");
+    setSearch({ roomId });
   };
 
   const openBox = (boxId: number) => {
     shouldFocusItems.current = true;
-    setSelectedBoxId(boxId);
-    setActiveTab("items");
+    setSearch({ roomId: selectedRoomId, boxId });
   };
 
   useEffect(() => {
@@ -67,7 +70,7 @@ export function SpaceTabs({ spaceName }: Readonly<{ spaceName: string }>) {
   return (
     <Tabs.Root
       value={visibleTab}
-      onValueChange={({ value }) => setActiveTab(value)}
+      onValueChange={({ value }) => setSearch({ ...search, tab: value as SpaceOverviewSearch["tab"] })}
       variant="line"
       colorPalette="brand"
       mt="6"
